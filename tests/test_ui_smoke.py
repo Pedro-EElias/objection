@@ -14,6 +14,7 @@ from objection.app.controlador import SessaoApp
 from objection.dominio.enums import FasePartida
 from objection.excecoes import CredenciaisInvalidasException
 from objection.ui.app import AppUI
+from tests.apoio_casos import encerrar_partida
 
 
 _CODIFICAR = configure_encode_object_for_msgpack(BaseControl)
@@ -475,3 +476,16 @@ def test_nenhuma_tela_usa_expand_dentro_de_row_com_wrap(app, pagina):
     app.mostrar_ranking()
     achados += _wrap_com_filho_expand(pagina.controls[-1], [])
     assert achados == []
+
+
+def test_home_bloqueia_casos_ate_vencer_o_anterior(app, pagina):
+    app.cadastrar("ana", "Senha@123")
+    app.mostrar_home()
+    assert pagina.controls
+    app.iniciar_partida("caso-2", "formalista")  # RN13: aviso na tela, nenhuma partida criada
+    assert app.ctrl is None and app.sessao.partidas_do_jogador(app.usuario) == []
+    encerrar_partida(app.sessao, app.usuario, "caso-1", venceu=True)
+    app.mostrar_home()
+    assert pagina.controls
+    app.iniciar_partida("caso-2", "formalista")
+    assert app.ctrl is not None and app.ctrl.partida.id_caso == "caso-2"

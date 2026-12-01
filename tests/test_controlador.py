@@ -53,8 +53,8 @@ def test_todo_juiz_tem_fala_para_todo_evento():
             assert ProvedorLocal().gerar_reacao(juiz, ContextoReacao(evento=evento)).dialogo
 
 
-def test_catalogo_lista_o_caso_1():
-    assert [c.id for c in listar_casos()] == ["caso-1"]
+def test_catalogo_lista_os_casos_em_ordem():
+    assert [c.id for c in listar_casos()] == ["caso-1", "caso-2", "caso-3"]
 
 
 # --------------------------------------------------------------- fluxo

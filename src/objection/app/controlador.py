@@ -28,6 +28,7 @@ from objection.persistencia.fabrica import criar_repositorios
 from objection.servicos.administracao import ServicoAdministracao
 from objection.servicos.autenticacao import ServicoAutenticacao
 from objection.servicos.caderno import ServicoCaderno
+from objection.servicos.desbloqueio import ServicoDesbloqueio
 from objection.servicos.partidas import ServicoPartidas
 from objection.servicos.ranking import ServicoRanking
 from objection.servicos.ofertas import ServicoOfertas, garantir_pacotes_padrao
@@ -46,6 +47,7 @@ class SessaoApp:
         self.administracao = ServicoAdministracao(self.repos, self.tokens, relogio=relogio)
         self.caderno = ServicoCaderno(self.repos, relogio=relogio)
         self.partidas = ServicoPartidas(self.repos)
+        self.desbloqueio = ServicoDesbloqueio(self.repos)
         self.motor = MotorJogo(semente=semente)
         self.ranking = ServicoRanking(self.repos, self.motor.config)
         self.config_ia = config_ia or ConfiguracaoIA.do_ambiente()
@@ -115,6 +117,7 @@ class ControladorPartida:
     @classmethod
     def nova(cls, sessao, usuario, id_caso, id_juiz):
         entrada = obter_caso(id_caso)
+        sessao.desbloqueio.exigir_liberado(usuario, id_caso)  # RN13
         juiz = criar_juiz(id_juiz)
         nome = f"{entrada.titulo} com {juiz.nome}"
         partida = sessao.motor.iniciar_partida(

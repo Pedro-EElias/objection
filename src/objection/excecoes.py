@@ -103,3 +103,12 @@ class RespostaIAInvalidaException(ObjectionException):
 
 class InterpretacaoIndisponivelException(ObjectionException):
     """O argumento livre não pôde ser interpretado (sem IA, sem energia ou falha). Nada foi alterado."""
+
+
+class CasoBloqueadoException(ObjectionException):
+    """RN13: o caso só é liberado depois de vencer o anterior."""
+
+    def __init__(self, titulo_caso: str, titulo_anterior: str):
+        super().__init__(f"O caso \"{titulo_caso}\" está bloqueado. Vença \"{titulo_anterior}\" para liberá-lo.")
+        self.titulo_caso = titulo_caso
+        self.titulo_anterior = titulo_anterior

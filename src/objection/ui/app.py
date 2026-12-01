@@ -156,16 +156,19 @@ class AppUI:
         energia = self.sessao.tokens.energia(self.usuario)
         casos = []
         for entrada in listar_casos():
-            casos.append(folha(ft.Column([
-                texto(entrada.titulo, 26, tema.TINTA, "Fell"),
-                texto(entrada.sinopse, 17, tema.TINTA),
-                botao("Novo julgamento", lambda e, i=entrada.id: self.mostrar_intro_caso(i)),
-            ], spacing=10), faixa_cor=tema.LATAO, padding=18))
-        for titulo_futuro in ("O Contrato Fantasma", "A Noite do Incêndio"):
-            casos.append(folha(ft.Column([
-                texto(titulo_futuro, 22, "#6B6459", "Fell"),
-                texto("Ainda não disponível.", 16, "#6B6459", "CorpoItalico"),
-            ], spacing=2), faixa_cor=tema.PAPEL_ESCURO, padding=14))
+            estado = self.sessao.desbloqueio.estado(self.usuario, entrada.id)
+            if estado.liberado:
+                casos.append(folha(ft.Column([
+                    texto(entrada.titulo, 26, tema.TINTA, "Fell"),
+                    texto(entrada.sinopse, 17, tema.TINTA),
+                    botao("Novo julgamento", lambda e, i=entrada.id: self.mostrar_intro_caso(i)),
+                ], spacing=10), faixa_cor=tema.LATAO, padding=18))
+            else:
+                casos.append(folha(ft.Column([
+                    texto(entrada.titulo, 22, "#6B6459", "Fell"),
+                    texto(f"Bloqueado. Vença \"{estado.titulo_anterior}\" para liberar este caso.", 16,
+                          "#6B6459", "CorpoItalico"),
+                ], spacing=2), faixa_cor=tema.PAPEL_ESCURO, padding=14))
 
         salvas = []
         for p in self.sessao.partidas_do_jogador(self.usuario):
