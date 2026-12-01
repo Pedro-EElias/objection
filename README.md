@@ -285,7 +285,7 @@ Classes: `ServicoDialogo`, `ProvedorGemini`, `MotorJogo`, e as funções de `ia/
 
 - A necessidade está registrada em "regras não implementadas" (seção 7).
 - A base técnica para tratar concorrência já existe: o lock otimista do `RepositorioJson` impede que duas instâncias sobrescrevam os dados uma da outra (situação de risco 1).
-- **Alternativa viável e barata, não implementada:** um desafio assíncrono, em que dois jogadores jogam o mesmo caso separadamente e um ranking compara resultado, confiança final e suspeita. As partidas já são salvas por jogador e por caso, então bastaria uma consulta e uma tela de ranking.
+- **Alternativa viável e barata, não implementada:** um desafio assíncrono, em que dois jogadores jogam de de forma individual o mesmo caso separadamente e um ranking compara resultado, confiança final e suspeita. As partidas já são salvas por jogador e por caso, então bastaria uma consulta e uma tela de ranking.
 
 ## 10. Decisões técnicas
 
