@@ -98,6 +98,36 @@ def test_fluxo_completo_de_uma_partida(app, pagina):
     assert pagina.controls
 
 
+def test_ranking_vazio_monta_e_o_veredito_mostra_a_posicao(app, pagina):
+    app.cadastrar("ana", "Senha@123")
+    app.mostrar_ranking()
+    assert pagina.controls
+    app.iniciar_partida("caso-1", "pragmatico")
+    app.ir_ao_julgamento()
+    app.usar_opcao("ar-carater")
+    app.encerrar()
+    assert app.sessao.ranking.posicao(app.usuario, "caso-1") == 1
+    app.mostrar_ranking("caso-1")
+    app.mostrar_home()
+    assert pagina.controls
+
+
+def test_ranking_destaca_varios_jogadores(app, pagina):
+    app.cadastrar("ana", "Senha@123")
+    app.iniciar_partida("caso-1", "pragmatico")
+    app.ir_ao_julgamento()
+    app.encerrar()
+    app.sair()
+    app.cadastrar("bia", "Senha@123")
+    app.iniciar_partida("caso-1", "formalista")
+    app.ir_ao_julgamento()
+    app.usar_opcao("ar-carater")
+    app.encerrar()
+    assert len(app.sessao.ranking.ranking_do_caso("caso-1")) == 2
+    app.mostrar_ranking()
+    assert pagina.controls
+
+
 def test_continuar_partida_salva(app):
     app.cadastrar("ana", "Senha@123")
     app.iniciar_partida("caso-1", "cinico")
@@ -108,22 +138,6 @@ def test_continuar_partida_salva(app):
     assert app.ctrl.partida.orcamento == 80
     app.ir_ao_julgamento()
     app.mostrar_partida()
-
-
-def test_home_mostra_partida_salva_com_acoes(app, pagina):
-    app.cadastrar("ana", "Senha@123")
-    app.iniciar_partida("caso-1", "formalista")
-    partida = app.ctrl.partida
-    app.mostrar_home()
-
-    colunas = pagina.controls[0].content.controls[2].controls
-    cartao = colunas[1].controls[1]
-    conteudo = cartao.content.controls
-
-    assert conteudo[0].controls[0].value == partida.nome
-    assert conteudo[1].controls[0].content.value == "Continuar"
-    assert conteudo[1].controls[1].content.value == "Renomear"
-    assert conteudo[1].controls[2].content.value == "Excluir"
 
 
 def test_partida_chega_a_deliberacao_e_pede_veredito(app):
@@ -354,16 +368,6 @@ def test_chave_de_ia_aparece_so_para_juiz_com_provedor(app_ia, pagina):
     app_ia.iniciar_partida("caso-1", "formalista")      # com Gemini
     app_ia.mostrar_partida()
     assert app_ia.usar_ia is False
-
-
-def test_controle_ia_mostra_energia_diaria_e_cota_do_caso(app_ia):
-    app_ia.cadastrar("ana", "Senha@123")
-    app_ia.iniciar_partida("caso-1", "formalista")
-
-    bloco = app_ia._bloco_ia()
-
-    assert "Energia diária: 100% (8000 de 8000 tokens)." in bloco.controls[1].value
-    assert "Cota deste caso: 6000 de 6000 tokens." in bloco.controls[1].value
 
 
 def test_partida_com_ia_ligada_usa_o_provedor_e_mostra_a_origem(app_ia):

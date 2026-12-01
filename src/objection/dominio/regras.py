@@ -32,3 +32,11 @@ def faixa_confianca(confianca: int) -> FaixaConfianca:
     if confianca < 75:
         return FaixaConfianca.RECEPTIVO
     return FaixaConfianca.CONVENCIDO
+
+
+def calcular_pontuacao(venceu: bool, confianca: int, suspeita: int, config: ConfigBalanceamento) -> int:
+    """pontuação = (base se venceu) + confiança * peso - suspeita * peso, nunca negativa."""
+    bruto = ((config.pontos_vitoria if venceu else 0)
+             + confianca * config.pontos_por_confianca
+             - suspeita * config.penalidade_por_suspeita)
+    return max(0, bruto)

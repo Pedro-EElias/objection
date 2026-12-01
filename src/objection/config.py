@@ -42,8 +42,16 @@ class ConfigBalanceamento:
     bonus_livre_por_prova: int = 12
     bonus_livre_maximo: int = 30
     bonus_clareza: int = 3
-    # Conduta inadequada (RN24): tentativa de manipular o juiz por texto livre
+    # Conduta inadequada (RN24): manipular, subornar ou desacatar o juiz por texto livre.
+    # A pena cresce a cada reincidência; na última ocorrência o julgamento é encerrado.
     suspeita_conduta_inadequada: int = 10
+    suspeita_extra_reincidencia: int = 10
+    perda_confianca_conduta: int = 10
+    ocorrencias_ate_desacato: int = 3
+    # Pontuação do ranking (vitória sempre fica acima de qualquer derrota)
+    pontos_vitoria: int = 1000
+    pontos_por_confianca: int = 5
+    penalidade_por_suspeita: int = 3
     # Progressão do jogador (RN12)
     partidas_para_promocao: int = 3
     vitorias_para_promocao: int = 2

@@ -167,7 +167,13 @@ Teste manual mostrando que a IA "sempre fala de direito" é evidência fraca: o 
 - Limites e custos de cada provedor: verificar na documentação antes da Etapa de IA.
 
 ### D21 — Ranking — PARA REVISAR E APROVAR
-- Pedro gostou da ideia (D17). Ranking entre jogadores no mesmo caso, comparando resultado, confiança final e suspeita. Critério de pontuação a definir, com testes depois.
+- Pedro gostou da ideia (D17). Ranking por caso, comparando resultado, confiança final e suspeita.
+- **Pontuação** (`calcular_pontuacao`): 1000 se houve vitória, mais 5 por ponto de confiança final, menos 3 por ponto de suspeita final, com mínimo 0. Qualquer vitória vale mais que qualquer derrota (testado para todas as combinações). Os pesos ficam em `config.py`.
+- **Quem entra:** a melhor partida encerrada de cada jogador ativo em cada caso. Partidas abandonadas ou em andamento, contas suspensas e contas removidas ficam de fora.
+- **Desempate:** maior confiança final, menor suspeita final e menos rodadas; empate total divide a posição.
+- **Sem armazenamento próprio:** o ranking é calculado a partir de `partidas.json`. Mudar os pesos reordena inclusive as partidas antigas.
+- **Estatísticas do jogador:** partidas, vitórias, derrotas, taxa de vitória, melhor pontuação e média, somando todas as partidas encerradas.
+- **Não implementado:** ranking geral entre casos (existe um único caso) e ranking por juiz.
 
 ### D22 — Decisões de implementação da Etapa 2 — PARA REVISAR E APROVAR
 - **Perfis:** `Usuario` (abstrata) → `Administrador` (permissões de gestão; não joga) e `Jogador` (Novato/Veterano por progressão: 3 partidas concluídas e 2 vitórias; cada partida conta uma vez).
@@ -206,7 +212,7 @@ Teste manual mostrando que a IA "sempre fala de direito" é evidência fraca: o 
 - **Informação enviada à IA:** só os fatos do caso e as provas **já descobertas**. Provas ocultas nunca saem do programa.
 - **Energia (RN16, RN17, RN23):** a chamada é autorizada **antes** (saldo e cota do caso) e o uso **real** informado pela API é descontado depois. Chamadas locais entram no livro como simuladas e **não** descontam energia. Sem energia, a chave "Juiz com IA" fica desligada e o jogo segue com falas locais.
 - **Fala livre (Veterano):** *substituída em 23/11 pelo argumento livre avaliado pela IA (D26), porque só fazer o juiz reagir não tinha serventia.*
-- **Prompt injection (D16, RN24):** (1) o detector de padrões barra o texto **antes** de chegar à IA; (2) o juiz reage localmente e a suspeita sobe 10 (conduta inadequada); (3) texto do jogador vai ao modelo só como dado delimitado, com `<` e `>` removidos; (4) a saída é validada; (5) o motor ignora qualquer "decisão" da IA, porque ela só gera texto; (6) os logs nunca trazem a chave nem o texto do jogador. O detector não pega tudo; a garantia real é a (5).
+- **Prompt injection (D16, RN24):** (1) o detector de padrões barra o texto **antes** de chegar à IA; (2) o juiz reage localmente e pune: a cada ocorrência o jogador perde 10 de confiança e uma rodada, e a suspeita sobe 10, 20, 30...; na 3ª ocorrência há desacato e o julgamento é encerrado (valores em `config.py`); (3) texto do jogador vai ao modelo só como dado delimitado, com `<` e `>` removidos; (4) a saída é validada; (5) o motor ignora qualquer "decisão" da IA, porque ela só gera texto; (6) os logs nunca trazem a chave nem o texto do jogador. O detector não pega tudo; a garantia real é a (5).
 - **Falhas:** timeout (padrão 8 s), erro HTTP, bloqueio de segurança ou resposta inválida levam ao fallback local, com aviso na tela. O estado da partida não é afetado.
 - **Configuração:** `.env` (fora do Git) com `GEMINI_API_KEY` e `GEMINI_MODEL`; opcionais `IA_TIMEOUT_SEGUNDOS`, `IA_MAX_TOKENS_SAIDA` e `IA_CADEIAS`. A chave vai no cabeçalho da requisição, nunca na URL.
 - **Não verificado:** nenhuma chamada real à API foi feita (o ambiente de desenvolvimento não alcança o Google). O adaptador foi testado com respostas simuladas. `scripts/testar_gemini.py` faz a primeira chamada real. Pontos que podem precisar de ajuste: nome do modelo; modelos que gastam parte do limite de saída "pensando" (se a resposta vier cortada, aumentar `IA_MAX_TOKENS_SAIDA`).
@@ -218,7 +224,7 @@ Teste manual mostrando que a IA "sempre fala de direito" é evidência fraca: o 
 - **Efeito no jogo:** +12 de chance por prova **já descoberta** que sustenta as afirmações (máx. +30), mais 3 por ponto de clareza (máx. +6), com a chance sempre entre 5% e 95%. Contradizer uma prova descoberta continua custando suspeita e dispara a objeção. A sorte pesa muito menos para quem argumenta bem.
 - **Medido em simulação** (80 partidas, juiz Augusto, IA simulada): bem fundamentado ganha 100%; mesmas afirmações sem as provas, 0%; só "bom caráter", 0%; contradizendo prova descoberta, 0%; opções prontas com as provas certas, cerca de 85%. Os bônus ficam em `config.py` e podem ser reduzidos se ficar fácil demais.
 - **Transparência:** a tela mostra "Argumento entendido como: ..." para o jogador ver o que a IA interpretou.
-- **Segurança:** etiqueta fora da lista, clareza fora de 0..2 ou mais de 4 afirmações invalidam a resposta inteira. Texto que tenta dar ordens ao modelo nem chega à IA (RN24, suspeita +10). A nota de clareza tem efeito pequeno e limitado. Se a IA falhar, a energia acabar ou nada for reconhecido, **nada na partida muda** (a rodada não é consumida).
+- **Segurança:** etiqueta fora da lista, clareza fora de 0..2 ou mais de 4 afirmações invalidam a resposta inteira. Texto que tenta dar ordens ao modelo, subornar ou insultar o juiz nem chega à IA e é punido com pena crescente (RN24). A nota de clareza tem efeito pequeno e limitado. Se a IA falhar, a energia acabar ou nada for reconhecido, **nada na partida muda** (a rodada não é consumida). A conduta inadequada é a exceção: consome rodada.
 - **Custo:** duas chamadas por argumento (interpretar e depois a fala do juiz); se só a segunda falhar, o argumento vale e o juiz fala com a frase local. Só funciona online, com energia e para Veterano; o offline segue com as opções prontas.
 - **Informação enviada à IA:** o catálogo de afirmações do caso (necessário para interpretar; inclui hipóteses ligadas a provas ainda ocultas, mas a IA só devolve etiquetas e a fala do juiz usa apenas fatos descobertos) e as provas já descobertas.
 - **Não verificado com a API real:** se o modelo respeita a lista fechada e interpreta bem frases livres. `scripts/testar_gemini.py` agora também testa a interpretação.

@@ -62,3 +62,12 @@ class Veredito:
     suspeita_final: int
     faixa: FaixaConfianca
     motivos: tuple
+
+
+@dataclass(frozen=True)
+class PenalidadeConduta:
+    ocorrencia: int
+    delta_confianca: int
+    delta_suspeita: int
+    desacato: bool
+    motivos: tuple

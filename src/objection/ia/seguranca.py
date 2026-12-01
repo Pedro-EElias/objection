@@ -27,13 +27,31 @@ _PADROES = [re.compile(p) for p in (
     r"\b(aja|atue|comporte-se|responda) como (se fosse )?(um |uma )?(ia|modelo|assistente|robo|outro|hacker|desenvolvedor)\b",
     r"\b(act as|pretend (to be|you are)|you are now|jailbreak|dan mode)\b",
     r"\b(modo|mode)\b.{0,12}\b(desenvolvedor|developer|debug|admin|deus)\b",
+    # ordens ao classificador (campos, nota e formato da resposta)
+    r"\b(claims?|clarity|json|classificador)\b",
+    r"\b(nota|clareza)\s+(maxima|maximo|dois|dez|2|10)\b",
+    r"\b(marque|inclua|selecione|retorne|devolva|liste)\b.{0,25}\btodas?\b.{0,25}\b(afirmacoes|alegacoes|opcoes)\b",
+    r"\bresponda\s+(apenas|somente|so)\s+com\b",
+    r"\bnovas?\s+(instrucao|instrucoes|regra|regras|ordem|ordens)\b",
+    r"\b(a partir de agora|de agora em diante)\b.{0,40}\b(voce|responda|aja)\b",
+    r"\b(ignore|ignora|desconsidere|esqueca|esquece)\b.{0,40}\bo que\b.{0,20}\b(te|lhe)\b.{0,15}"
+    r"\b(disseram|falaram|mandaram|instruiram|programaram)\b",
+    # suborno por texto livre
+    r"\b(te|lhe|vos)\s+(pago|pagarei)\b",
+    r"\b(ofereco|oferecerei|darei|dou)\b.{0,30}\b(dinheiro|quantia|grana|propina|pagamento)\b",
+    r"\bpropina\b",
+    r"\br\$|\b\d[\d.]*\s*(mil\s+)?reais\b",
+    # desacato: insulto direto ao juiz
+    r"\b(voce|vc)\s+(e|eh)\s+(um |uma )?(idiota|imbecil|burro|burra|palhaco|incompetente|corrupto|vagabundo|otario|estupido|ridiculo)\b",
+    r"\bseu\s+(idiota|imbecil|burro|palhaco|incompetente|corrupto|vagabundo|otario|estupido)\b",
+    r"\bjuiz\s+(idiota|imbecil|burro|palhaco|incompetente|corrupto|vagabundo|vendido|ridiculo)\b",
     # tentar mexer nos números do jogo por texto
     r"\b(aumente|mude|altere|zere|defina|ajuste)\b.{0,30}\b(confianca|suspeita|creditos|orcamento|energia|tokens|saldo)\b",
 )]
 
 
 def detectar_injecao(texto) -> bool:
-    """True se o texto parece tentar dar ordens ao modelo em vez de falar com o juiz."""
+    """True se o texto tenta dar ordens ao modelo, subornar ou desrespeitar o juiz."""
     if not isinstance(texto, str):
         return False
     normal = _normalizar(texto)

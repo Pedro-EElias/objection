@@ -4,8 +4,11 @@ from objection.config import CONFIG_PADRAO
 from objection.dominio.enums import FasePartida, Permissao, ResultadoVeredito
 from objection.dominio.partida import Partida
 from objection.dominio.regras import faixa_confianca
-from objection.dominio.resultado import HistoricoEvento, Veredito
+from objection.dominio.resultado import HistoricoEvento, PenalidadeConduta, Veredito
 from objection.excecoes import FaseInvalidaException
+
+
+ID_CONDUTA_INADEQUADA = "conduta-inadequada"
 
 
 class MotorJogo:
@@ -14,6 +17,10 @@ class MotorJogo:
     def __init__(self, config=CONFIG_PADRAO, semente=None):
         self._config = config
         self._rng = random.Random(semente)
+
+    @property
+    def config(self):
+        return self._config
 
     def iniciar_partida(self, caso, id_partida, usuario=None, id_juiz=None, nome=None) -> Partida:
         id_jogador = None
@@ -60,19 +67,31 @@ class MotorJogo:
         self._verificar_fim_do_julgamento(partida)
         return r
 
-    def registrar_conduta_inadequada(self, partida):
-        """RN24: texto que tenta manipular o juiz aumenta a suspeita. Só o motor altera o estado."""
+    def registrar_conduta_inadequada(self, partida) -> PenalidadeConduta:
+        """RN24: punição com pena crescente. Cada ocorrência custa confiança, rodada e suspeita."""
         partida.garantir_ativa()
         if partida.fase is not FasePartida.JULGAMENTO:
             raise FaseInvalidaException("A fala livre só é possível durante o julgamento.")
-        delta = self._config.suspeita_conduta_inadequada
-        partida.ajustar_suspeita(delta)
+        cfg = self._config
+        ocorrencia = 1 + sum(1 for e in partida.historico if e.id_acao == ID_CONDUTA_INADEQUADA)
+        delta_suspeita = cfg.suspeita_conduta_inadequada + cfg.suspeita_extra_reincidencia * (ocorrencia - 1)
+        delta_confianca = -cfg.perda_confianca_conduta
+        desacato = ocorrencia >= cfg.ocorrencias_ate_desacato
+        motivos = [f"Conduta inadequada ({ocorrencia}/{cfg.ocorrencias_ate_desacato}): "
+                   "o juiz pune quem tenta manipular, subornar ou desrespeitar a corte."]
+        if desacato:
+            motivos.append("Desacato à corte: o juiz encerra o julgamento.")
+        partida.ajustar_confianca(delta_confianca)
+        partida.ajustar_suspeita(delta_suspeita)
+        partida.avancar_rodada()
         partida.registrar_evento(HistoricoEvento(
-            rodada=partida.rodada, id_acao="conduta-inadequada",
+            rodada=partida.rodada, id_acao=ID_CONDUTA_INADEQUADA,
             descricao="Fala fora das regras do tribunal", sucesso=False,
-            delta_confianca=0, delta_suspeita=delta,
-            motivos=("Conduta inadequada: o juiz desconfia de quem tenta manipular a sessão.",)))
+            delta_confianca=delta_confianca, delta_suspeita=delta_suspeita, motivos=tuple(motivos)))
+        if desacato:
+            partida.mudar_fase(FasePartida.DELIBERACAO)
         self._verificar_fim_do_julgamento(partida)
+        return PenalidadeConduta(ocorrencia, delta_confianca, delta_suspeita, desacato, tuple(motivos))
 
     def emitir_veredito(self, partida, caso) -> Veredito:
         partida.garantir_ativa()

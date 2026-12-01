@@ -29,6 +29,7 @@ from objection.servicos.administracao import ServicoAdministracao
 from objection.servicos.autenticacao import ServicoAutenticacao
 from objection.servicos.caderno import ServicoCaderno
 from objection.servicos.partidas import ServicoPartidas
+from objection.servicos.ranking import ServicoRanking
 from objection.servicos.ofertas import ServicoOfertas, garantir_pacotes_padrao
 from objection.servicos.tokens import ServicoTokens
 
@@ -46,6 +47,7 @@ class SessaoApp:
         self.caderno = ServicoCaderno(self.repos, relogio=relogio)
         self.partidas = ServicoPartidas(self.repos)
         self.motor = MotorJogo(semente=semente)
+        self.ranking = ServicoRanking(self.repos, self.motor.config)
         self.config_ia = config_ia or ConfiguracaoIA.do_ambiente()
         self.provedores = provedores if provedores is not None else criar_provedores(self.config_ia)
         self.dialogo = ServicoDialogo(self.provedores, self.config_ia.cadeias, self.tokens)
@@ -88,11 +90,12 @@ class FimView:
     veredito: object
     dialogo: str
     promovido: bool
+    pontuacao: int = 0
+    posicao: Optional[int] = None
 
 
 _AVISOS = {
     "sem_energia": "Energia de IA insuficiente: o juiz falou com frases pré-escritas.",
-    "cota_caso": "A cota de IA restante para este caso não cobre a chamada: o juiz falou com frases pré-escritas.",
     "indisponivel": "A IA não respondeu: o juiz falou com frases pré-escritas.",
     "resposta_invalida": "A IA respondeu fora do formato esperado: usei frases pré-escritas.",
 }
@@ -264,14 +267,12 @@ class ControladorPartida:
         resultado_ia = self._sessao.dialogo.interpretar(
             self._usuario, self._partida.id_caso, self._juiz, contexto)
 
-        if (resultado_ia.conduta_inadequada
-                or resultado_ia.interpretacao.conduta_inadequada):  # RN24: manipulação ou gracinha
-            self._sessao.motor.registrar_conduta_inadequada(self._partida)
+        if resultado_ia.conduta_inadequada:  # RN24
+            pena = self._sessao.motor.registrar_conduta_inadequada(self._partida)
             self._salvar()
             reacao = self._dialogar(self._contexto("conduta_inadequada"), False)
-            return TurnoView(False, ("Conduta inadequada: a suspeita do juiz aumentou.",), reacao.reacao.dialogo,
-                             True, 0, self._sessao.motor._config.suspeita_conduta_inadequada,
-                             self._partida.fase, "local", None)
+            return TurnoView(False, pena.motivos, reacao.reacao.dialogo, True, pena.delta_confianca,
+                             pena.delta_suspeita, self._partida.fase, "local", None)
 
         interpretacao = resultado_ia.interpretacao
         if not interpretacao.afirmacoes:
@@ -303,8 +304,10 @@ class ControladorPartida:
         self._sessao.repos.usuarios.salvar(self._usuario)
         self._salvar()
         evento = "veredito_favoravel" if venceu else "veredito_desfavoravel"
+        ranking = self._sessao.ranking
         return FimView(venceu, veredito, self._dialogar(self._contexto(evento, indice=0)).reacao.dialogo,
-                       promovido)
+                       promovido, ranking.pontuacao(self._partida),
+                       ranking.posicao(self._usuario, self._partida.id_caso))
 
     def abandonar(self):
         self._sessao.motor.abandonar(self._partida)

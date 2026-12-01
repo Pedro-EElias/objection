@@ -80,3 +80,39 @@ def test_partida_encerrada_recusa_novas_acoes(motor, caso, partida):
     motor.emitir_veredito(partida, caso)
     with pytest.raises(PartidaEncerradaException):
         motor.executar_acao(partida, caso, JuizFormalista(), Argumento("a1", "x", ["saiu_cedo"]))
+
+
+# ------------------------------------------------------- conduta inadequada (RN24)
+def partida_em_julgamento(motor, caso):
+    p = motor.iniciar_partida(caso, "PC")
+    motor.iniciar_julgamento(p)
+    return p
+
+
+def test_conduta_inadequada_custa_confianca_rodada_e_suspeita(motor, caso):
+    p = partida_em_julgamento(motor, caso)
+    conf, susp = p.confianca, p.suspeita
+    pena = motor.registrar_conduta_inadequada(p)
+    assert (pena.ocorrencia, pena.delta_confianca, pena.delta_suspeita, pena.desacato) == (1, -10, 10, False)
+    assert (p.confianca, p.suspeita, p.rodada) == (conf - 10, susp + 10, 1)
+    assert p.historico[-1].id_acao == "conduta-inadequada"
+
+
+def test_pena_cresce_com_a_reincidencia_e_a_ultima_encerra_o_julgamento(motor, caso):
+    p = partida_em_julgamento(motor, caso)
+    penas = [motor.registrar_conduta_inadequada(p) for _ in range(3)]
+    assert [x.delta_suspeita for x in penas] == [10, 20, 30]
+    assert [x.desacato for x in penas] == [False, False, True]
+    assert p.fase is FasePartida.DELIBERACAO
+
+
+def test_limites_da_pena_sao_configuraveis(caso):
+    motor = MotorJogo(ConfigBalanceamento(ocorrencias_ate_desacato=1, perda_confianca_conduta=0), semente=1)
+    p = partida_em_julgamento(motor, caso)
+    assert motor.registrar_conduta_inadequada(p).desacato and p.fase is FasePartida.DELIBERACAO
+
+
+def test_conduta_inadequada_so_no_julgamento(motor, caso, partida):
+    from objection.excecoes import FaseInvalidaException
+    with pytest.raises(FaseInvalidaException):
+        motor.registrar_conduta_inadequada(partida)

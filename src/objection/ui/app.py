@@ -11,6 +11,7 @@ from objection.dominio.usuario import Administrador
 from objection.excecoes import ObjectionException
 from objection.ui import tema
 from objection.ui.admin import tela_admin
+from objection.ui.ranking import tela_ranking
 from objection.ui.dialogos import caixa, campo, dialogo_confirmacao, dialogo_formulario
 from objection.ui.componentes import (
     carimbo_objecao, faixa_suspeita, folha, folha_de_evidencia, folha_de_opcao,
@@ -173,19 +174,16 @@ class AppUI:
             if p.veredito:
                 situacao = ("Encerrada, veredito favorável" if p.veredito.resultado is
                             ResultadoVeredito.FAVORAVEL else "Encerrada, veredito desfavorável")
-            acoes = []
-            if ativa:
-                acoes.append(botao("Continuar", lambda e, i=p.id: self.continuar_partida(i), "papel"))
-            acoes.extend([
-                botao("Renomear", lambda e, p=p: self.renomear_partida(p), "papel"),
-                botao("Excluir", lambda e, p=p: self.excluir_partida(p), "papel"),
-            ])
-            salvas.append(folha(ft.Column([
-                ft.Column([texto(p.nome, 17, tema.TINTA, "CorpoMedio"),
-                           texto(situacao, 15, "#6B6459", "CorpoItalico")], spacing=0, tight=True),
-                ft.Row(acoes, spacing=8, wrap=True),
-            ], spacing=8, tight=True),
-                faixa_cor=tema.LATAO, padding=12))
+            salvas.append(ft.Row([
+                ft.Column([texto(p.nome, 17, tema.CREME, "CorpoMedio"),
+                           texto(situacao, 15, tema.CREME_APAGADO, "CorpoItalico")], spacing=0, expand=True),
+                ft.Row([
+                    botao("Continuar", lambda e, i=p.id: self.continuar_partida(i), "secundario") if ativa
+                    else ft.Container(),
+                    botao("Renomear", lambda e, p=p: self.renomear_partida(p), "secundario"),
+                    botao("Excluir", lambda e, p=p: self.excluir_partida(p), "secundario"),
+                ], spacing=8, wrap=True),
+            ], vertical_alignment=ft.CrossAxisAlignment.CENTER, wrap=True))
         if not salvas:
             salvas.append(texto("Nenhuma partida ainda. Escolha um caso para começar.", 17,
                                 tema.CREME_APAGADO, "CorpoItalico"))
@@ -193,13 +191,17 @@ class AppUI:
         energia_bloco = ft.Container(
             content=medidor("Energia de IA", energia, 100, tema.LATAO, "de 100"), width=260)
         self._mostrar(ft.Container(content=ft.Column([
-            self._barra_topo([energia_bloco, botao("Ofertas", lambda e: self.mostrar_ofertas(), "secundario")]),
+            self._barra_topo([energia_bloco, botao("Ranking", lambda e: self.mostrar_ranking(), "secundario"),
+                              botao("Ofertas", lambda e: self.mostrar_ofertas(), "secundario")]),
             ft.Container(height=14),
             ft.ResponsiveRow([
                 ft.Column([titulo("Casos", 28), *casos], col={"xs": 12, "md": 7}, spacing=14),
                 ft.Column([titulo("Partidas salvas", 28), *salvas], col={"xs": 12, "md": 5}, spacing=14),
             ], spacing=30, run_spacing=30),
         ], scroll=ft.ScrollMode.AUTO, spacing=10), padding=36, expand=True))
+
+    def mostrar_ranking(self, id_caso=None):
+        self._mostrar(tela_ranking(self, id_caso))
 
     def _home_admin(self):
         self._mostrar(tela_admin(self))
@@ -306,20 +308,15 @@ class AppUI:
         self.page.update()
 
     def _bloco_ia(self):
-        """Chave do modo online e saldos diário e por caso."""
+        """Chave do modo online. Só aparece ativa se houver IA configurada e energia."""
         if not self.sessao.ia_disponivel(self.ctrl.juiz.id):
             return texto("Este juiz fala só com frases pré-escritas (nenhuma IA configurada).", 14,
                          tema.CREME_APAGADO, "CorpoItalico")
         energia = self.sessao.tokens.energia(self.usuario)
         sem_energia = energia == 0
-        saldo_diario, limite_diario = self.sessao.tokens.saldo_diario(self.usuario)
-        restante_caso, limite_caso = self.sessao.tokens.cota_caso(self.usuario, self.ctrl.partida.id_caso)
-        nota = (f"Energia diária: {energia}% ({saldo_diario} de {limite_diario} tokens). "
-                f"Cota deste caso: {restante_caso} de {limite_caso} tokens.")
+        nota = f"Energia de IA: {energia} de 100."
         if sem_energia:
             nota += " Sem energia: resgate uma oferta ou volte amanhã."
-        elif restante_caso == 0:
-            nota += " Limite deste caso atingido; use as opções prontas até amanhã."
         chave = ft.Switch(
             label="Juiz com IA (online)", value=self.usar_ia and not sem_energia, disabled=sem_energia,
             on_change=lambda e: self._alternar_ia(e.control.value), active_color=tema.LATAO,
@@ -575,6 +572,8 @@ class AppUI:
             texto(f"{c.juiz.nome}, {c.juiz.titulo.lower()}.", 16, tema.CREME_APAGADO),
             texto(f"Confiança final {v.confianca_final} ({v.faixa.value}). "
                   f"Suspeita final {v.suspeita_final}. Créditos restantes {c.partida.orcamento}.", 18),
+            texto(f"Pontuação: {fim.pontuacao} pontos. Posição no ranking do caso: {fim.posicao}º.", 20,
+                  tema.LATAO, "CorpoNegrito"),
             *promocao,
             titulo("Como suas decisões levaram a este resultado", 26),
             *(eventos or [texto("Você foi direto ao veredito, sem nenhuma ação.", 17, tema.CREME_APAGADO,
