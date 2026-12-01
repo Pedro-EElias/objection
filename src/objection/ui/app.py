@@ -174,16 +174,15 @@ class AppUI:
             if p.veredito:
                 situacao = ("Encerrada, veredito favorável" if p.veredito.resultado is
                             ResultadoVeredito.FAVORAVEL else "Encerrada, veredito desfavorável")
-            salvas.append(ft.Row([
-                ft.Column([texto(p.nome, 17, tema.CREME, "CorpoMedio"),
-                           texto(situacao, 15, tema.CREME_APAGADO, "CorpoItalico")], spacing=0, expand=True),
-                ft.Row([
-                    botao("Continuar", lambda e, i=p.id: self.continuar_partida(i), "secundario") if ativa
-                    else ft.Container(),
-                    botao("Renomear", lambda e, p=p: self.renomear_partida(p), "secundario"),
-                    botao("Excluir", lambda e, p=p: self.excluir_partida(p), "secundario"),
-                ], spacing=8, wrap=True),
-            ], vertical_alignment=ft.CrossAxisAlignment.CENTER, wrap=True))
+            botoes = [botao("Renomear", lambda e, p=p: self.renomear_partida(p), "secundario"),
+                      botao("Excluir", lambda e, p=p: self.excluir_partida(p), "secundario")]
+            if ativa:
+                botoes.insert(0, botao("Continuar", lambda e, i=p.id: self.continuar_partida(i), "secundario"))
+            salvas.append(ft.Column([
+                texto(p.nome, 17, tema.CREME, "CorpoMedio"),
+                texto(situacao, 15, tema.CREME_APAGADO, "CorpoItalico"),
+                ft.Row(botoes, spacing=8, wrap=True),
+            ], spacing=4))
         if not salvas:
             salvas.append(texto("Nenhuma partida ainda. Escolha um caso para começar.", 17,
                                 tema.CREME_APAGADO, "CorpoItalico"))

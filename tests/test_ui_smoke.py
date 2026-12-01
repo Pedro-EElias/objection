@@ -438,3 +438,40 @@ def test_ocupado_ignora_cliques_repetidos(app_ia):
     app_ia.ocupado = True
     app_ia.usar_opcao("i-catraca")
     assert app_ia.ctrl.partida.orcamento == 100
+
+
+def _wrap_com_filho_expand(controle, achados, vistos=None):
+    """Row(wrap=True) vira um Wrap do Flutter, que não aceita filhos com expand (a tela fica cinza)."""
+    import flet as ft
+    vistos = set() if vistos is None else vistos
+    if id(controle) in vistos:
+        return achados
+    vistos.add(id(controle))
+    if isinstance(controle, ft.Row) and controle.wrap:
+        achados += [type(f).__name__ for f in controle.controls or [] if getattr(f, "expand", None)]
+    for nome in ("content", "controls", "title", "actions"):
+        filhos = getattr(controle, nome, None)
+        for f in (filhos if isinstance(filhos, list) else [filhos]):
+            if f is not None and hasattr(f, "__dict__"):
+                _wrap_com_filho_expand(f, achados, vistos)
+    return achados
+
+
+def test_nenhuma_tela_usa_expand_dentro_de_row_com_wrap(app, pagina):
+    app.cadastrar("ana", "Senha@123")
+    achados = []
+    app.iniciar_partida("caso-1", "pragmatico")
+    id_partida = app.ctrl.partida.id
+    app.mostrar_home()
+    achados += _wrap_com_filho_expand(pagina.controls[-1], [])  # home com partida salva
+    app.continuar_partida(id_partida)
+    app.ir_ao_julgamento()
+    achados += _wrap_com_filho_expand(pagina.controls[-1], [])
+    app.usar_opcao("ar-carater")
+    app.encerrar()
+    achados += _wrap_com_filho_expand(pagina.controls[-1], [])  # veredito
+    app.mostrar_home()
+    achados += _wrap_com_filho_expand(pagina.controls[-1], [])  # home com partida encerrada
+    app.mostrar_ranking()
+    achados += _wrap_com_filho_expand(pagina.controls[-1], [])
+    assert achados == []
