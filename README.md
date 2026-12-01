@@ -5,7 +5,7 @@
 - Pedro Henrique Estevam Elias — Matrícula: 20250035315
 - Pedro Lima Cabral — Matrícula: 20250049660
 
-**Repositório:** [https://github.com/Pedro-EElias/objection](https://github.com/Pedro-EElias)
+**Repositório:** [https://github.com/Pedro-EElias/objection](https://github.com/Pedro-EElias/objection/tree/main))
 
 **Disciplina:** Programação Orientada a Objetos — Atividade Unidade 03 (Prof. Jerffeson Gomes Dutra)
 
